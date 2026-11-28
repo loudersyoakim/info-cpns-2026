@@ -12,11 +12,6 @@
       content="Cari formasi, jurusan, syarat, dan jadwal CPNS 2026 dari 6 instansi dengan bahasa mudah. Lengkap dengan tautan resmi BKN, situs instansi, dan dokumen pengumuman."
     />
     <meta name="theme-color" content="#15110c" />
-    <meta property="og:title" content="Info CPNS 2026" />
-    <meta
-      property="og:description"
-      content="Cari formasi, syarat, dan jadwal CPNS 2026 dengan mudah."
-    />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,6 +20,86 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="assets/style.css" />
+    <style>
+      .ai-mode-wrap {
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 0.875rem;
+      }
+      .ai-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        user-select: none;
+      }
+      .ai-check input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        accent-color: #d97706;
+        cursor: pointer;
+      }
+      .ai-hint {
+        margin: 6px 0 0 24px;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        opacity: 0.85;
+      }
+      .ai-extra-controls {
+        margin: 10px 0 0 24px;
+        padding-top: 10px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.15);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      .ai-extra-controls[hidden] {
+        display: none;
+      }
+      .file-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: rgba(217, 119, 6, 0.15);
+        border: 1px solid rgba(217, 119, 6, 0.4);
+        color: #fbbf24;
+        font-size: 0.8rem;
+        cursor: pointer;
+      }
+      .file-label:hover {
+        background: rgba(217, 119, 6, 0.25);
+      }
+      .ai-box {
+        margin-top: 16px;
+        padding: 16px;
+        border-radius: 10px;
+        background: rgba(217, 119, 6, 0.08);
+        border: 1px solid rgba(217, 119, 6, 0.35);
+        line-height: 1.6;
+        font-size: 0.925rem;
+      }
+      .ai-box-header {
+        font-weight: 600;
+        color: #fbbf24;
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .ai-box p {
+        margin: 0 0 10px;
+      }
+      .ai-box p:last-child {
+        margin-bottom: 0;
+      }
+    </style>
   </head>
   <body>
     <div class="nav">
@@ -58,8 +133,43 @@
             enterkeyhint="search"
             aria-label="Kolom pencarian"
           />
-          <button>Cari</button>
+          <button type="submit" id="btn-search">Cari</button>
         </form>
+
+        <!-- Checklist Mode Pencarian AI + Upload Dokumen -->
+        <div class="ai-mode-wrap">
+          <label class="ai-check" for="use-ai">
+            <input type="checkbox" id="use-ai" name="use-ai" />
+            <span>Gunakan Pencarian AI (Asisten Dokumen)</span>
+          </label>
+          <p class="ai-hint">
+            <strong>Mode Cepat (Nonaktif):</strong> Mencocokkan kata kunci
+            jurusan/jabatan secara instan.<br />
+            <strong>Mode AI (Aktif):</strong> Bisa menjawab pertanyaan kondisi
+            khusus & membaca PDF pengumuman. Contoh:
+            <em
+              >"Saya barusan lulus tahun 2026 dan belum punya ijazah S1 Ilmu
+              Komputer, bisa pakai SKL nggak?"</em
+            >
+          </p>
+
+          <!-- Kontrol tambahan yang muncul saat Mode AI dicentang -->
+          <div class="ai-extra-controls" id="ai-controls" hidden>
+            <label class="file-label" for="ai-doc">
+              <span>+ Lampirkan PDF/TXT Pengumuman</span>
+              <input
+                type="file"
+                id="ai-doc"
+                accept=".pdf,.txt,.csv,.json"
+                hidden
+              />
+            </label>
+            <span id="ai-doc-name" style="font-size: 0.8rem; opacity: 0.8"
+              >Default: Data 6 instansi bawaan situs</span
+            >
+          </div>
+        </div>
+
         <div class="tb">
           <button
             type="button"
@@ -87,6 +197,8 @@
           <div class="chips" id="fj"></div>
         </div>
         <div class="chips" id="act"></div>
+
+        <!-- Wadah Jawaban AI -->
         <div id="ai"></div>
       </section>
 
@@ -197,6 +309,7 @@
     <script src="assets/config.js"></script>
     <script src="assets/data.js"></script>
     <script src="assets/match.js"></script>
+    <script src="assets/ai.js"></script>
     <script src="assets/app.js"></script>
     <script>
       document.getElementById("credit").textContent = PROFIL.nama;

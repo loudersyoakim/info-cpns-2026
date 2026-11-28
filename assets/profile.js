@@ -12,7 +12,7 @@ const PROFIL = {
   lokasi: "Medan, Sumatera Utara",
   bio: "",
   tentang:
-    "Situs ini membantu membaca pengumuman CPNS 2026 dengan mudah. Semua informasi dari dokumen resmi, lengkap dengan sumbernya.",
+    "Situs ini hadir untuk memudahkan kamu membaca pengumuman CPNS 2026. Semua informasi diambil langsung dari dokumen resmi lengkap dengan sumbernya. Perlu dicatat, data di sini merujuk pada informasi terakhir yang rilis per 28/11. Untuk update terbaru dan info selengkapnya, silakan cek langsung melalui tautan website resmi yang tersedia.",
   foto: "assets/foto.jpg",
   instagram:
     "https://www.instagram.com/louders_yoakim?knvt=MWgyYzFtM2t2Z29ueQ==",

@@ -14,7 +14,10 @@ Situs ringkasan tidak resmi untuk membantu calon pelamar membaca pengumuman sele
 - Lampiran sumber di setiap informasi (dokumen, bab, halaman PDF) dengan tautan langsung.
 - Tombol Daftar di BKN, situs resmi instansi, dan dokumen pengumuman.
 - Tampilan responsif (HP, tablet, desktop) dengan mode terang dan gelap otomatis.
-- AI opsional (Gemini) untuk memahami kalimat bebas. Jawaban tetap diambil dari data, bukan dikarang AI.
+- **Dua mode pencarian** yang dipilih lewat checklist:
+  - **Mode Cepat (default):** mencocokkan kata kunci jurusan atau jabatan secara instan di perangkat, tanpa AI dan tanpa kuota.
+  - **Mode AI (opsional):** centang _Gunakan Pencarian AI_ untuk menanyakan kondisi khusus dengan kalimat bebas, misalnya "Saya baru lulus 2026 dan belum punya ijazah S1 Ilmu Komputer, bisa pakai SKL?". Pengguna juga dapat melampirkan PDF atau TXT pengumuman untuk dibaca AI.
+- Jika AI sibuk atau kuota habis, situs otomatis kembali ke Mode Cepat.
 
 ## Teknologi
 
@@ -28,7 +31,7 @@ cpns-2026/
 ├── about.html            Profil pembuat
 ├── assets/
 │   ├── style.css         Tampilan
-│   ├── app.js            Logika pencarian dan tampilan
+│   ├── app.js            Logika pencarian, mode AI, dan tampilan
 │   ├── match.js          Sinonim dan pencocokan kata kunci
 │   ├── data.js           Data instansi, formasi, dan rujukan sumber
 │   ├── profile.js        Profil pembuat
@@ -58,17 +61,18 @@ Lalu buka `http://localhost:8000`.
 3. Buka **Settings > Pages**, pilih **Deploy from a branch**, branch `main`, folder `/ (root)`, lalu **Save**.
 4. Situs aktif dalam 1 sampai 2 menit di `https://USERNAME.github.io/info-cpns-2026/`.
 
-## Mengaktifkan AI (opsional)
+## Mengaktifkan Mode AI (opsional)
 
-AI hanya membaca kata kunci dari kalimat pengguna. Tanpa AI, pencarian tetap berjalan normal.
+Tanpa AI, Mode Cepat tetap berjalan normal. Saat Mode AI dicentang, AI membaca kalimat pengguna, mengambil kata kunci, dan menjawab pertanyaan kondisi khusus berdasarkan data situs atau dokumen yang dilampirkan. Jawaban AI bisa keliru, jadi selalu cocokkan dengan pengumuman resmi.
 
 **Jangan menulis API key di repositori publik.** Gunakan Cloudflare Worker:
 
-1. Buat API key di [Google AI Studio](https://aistudio.google.com).
+1. Buat satu atau beberapa API key di [Google AI Studio](https://aistudio.google.com).
 2. Di Cloudflare buka **Workers & Pages > Create > Worker**, lalu tempel isi `worker/gemini-proxy.js` dan **Deploy**.
 3. Di **Settings > Variables and Secrets** tambahkan:
-   - `GEMINI_KEY` (Secret): API key Gemini.
+   - `GEMINI_KEY` (Secret): satu atau beberapa API key Gemini, dipisah koma (`key1,key2,key3`).
    - `ALLOWED_ORIGIN` (Text): `https://USERNAME.github.io` tanpa garis miring di akhir.
+   - Opsional: buat KV namespace dan hubungkan lewat **Bindings** dengan nama variabel `CACHE` untuk cache jawaban.
 4. Isi alamat Worker di `assets/config.js`:
 
 ```js
@@ -79,7 +83,16 @@ const CFG = {
 };
 ```
 
-Kuota gratis Gemini terbatas. Pantau pemakaian di AI Studio.
+### Menghemat kuota gratis
+
+Kuota gratis Gemini terbatas, jadi Worker dirancang agar kuota "bergulir":
+
+- **Cache 24 jam (opsional):** dengan KV binding `CACHE`, pertanyaan yang sama persis tidak memakai kuota lagi.
+- **Rotasi key:** jika satu key terkena batas (HTTP 429), Worker pindah ke key berikutnya. Gunakan key dari project Google Cloud milik sendiri.
+- **Satu model, banyak key:** Worker fokus ke `gemini-3.5-flash` (konstanta `MODELS`) dan memutar banyak key. Key yang kena limit diistirahatkan 5 menit, dan model cadangan bisa ditambahkan di `MODELS`.
+- **Fallback di situs:** jika semuanya habis, pengguna melihat pesan singkat dan pencarian dialihkan ke Mode Cepat.
+
+Pantau pemakaian di AI Studio.
 
 ## Memperbarui data
 
@@ -93,12 +106,13 @@ Kuota gratis Gemini terbatas. Pantau pemakaian di AI Studio.
 | Profil dan medsos                | `assets/profile.js` (kosongkan nilai untuk menyembunyikan tombol)                                        |
 | Ikon medsos                      | `assets/icons/` dengan nama `instagram`, `linkedin`, `github`, `email`, `scholar`, `website`, `whatsapp` |
 
-Setelah mengubah data, perbarui juga `REF` dan pastikan total formasi per instansi (`tot`) sesuai dengan penjumlahan baris jabatannya.
+Setelah mengubah data, perbarui juga `REF` dan pastikan total formasi per instansi (`tot`) sesuai dengan penjumlahan baris jabatannya. Data ini juga dikirim ke AI sebagai konteks, jadi pembaruan di `INS` dan `JADWAL` otomatis ikut terbaca Mode AI.
 
 ## Cakupan dan keterbatasan
 
 - Daftar jurusan per jabatan Kementerian Koperasi belum dimasukkan. Datanya ada di Lampiran I dokumennya.
 - Jadwal dan ketentuan dapat berubah. Selalu cek SSCASN dan situs instansi.
+- Mode AI bergantung pada kuota gratis dan dapat sewaktu-waktu tidak tersedia. Dokumen lampiran dibatasi 8 MB dan hanya diproses pada sesi itu.
 - Pendaftaran dan seluruh tahapan CPNS tidak dipungut biaya. Laporkan calo melalui kontak resmi instansi.
 
 ## Sumber
