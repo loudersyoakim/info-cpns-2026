@@ -31,7 +31,7 @@ pemerintahan,ilmu pemerintahan,politik,ilmu politik,kebijakan,kebijakan publik,a
 hubungan internasional,diplomat,internasional|hubungan internasional
 protokol,keprotokolan,protokoler|keprotokolan
 pengadaan,barang jasa,pbj,lelang,procurement|pengadaan
-dosen,pengajar,widyaiswara,guru,pelatih,diklat,mengajar|dosen,widyaiswara
+dosen,pengajar,widyaiswara,pelatih,diklat,mengajar|dosen,widyaiswara
 paten,merek,hki,kekayaan intelektual,hak cipta,desain industri|paten,merek,kekayaan intelektual,desain industri
 smk,sma,slta,sederajat,madrasah,paket c,ijazah sma,lulusan sma,lulusan smk,tamatan sma,lulusan sekolah|slta,sma,smk
 satpam,pengamanan,keamanan,petugas pengamanan|pengamanan

@@ -918,3 +918,10 @@ button:disabled {
     animation: none !important;
   }
 }
+
+/* Tombol saran jurusan: nama panjang boleh turun baris */
+#out .card .chip {
+  flex: 0 1 auto;
+  max-width: 100%;
+  text-align: left;
+}
