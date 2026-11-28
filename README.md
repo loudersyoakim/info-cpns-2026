@@ -16,7 +16,7 @@ Situs ringkasan tidak resmi untuk membantu calon pelamar membaca pengumuman sele
 - Tampilan responsif (HP, tablet, desktop) dengan mode terang dan gelap otomatis.
 - **Dua mode pencarian** yang dipilih lewat checklist:
   - **Mode Cepat (default):** mencocokkan kata kunci jurusan atau jabatan secara instan di perangkat, tanpa AI dan tanpa kuota.
-  - **Mode AI (opsional):** centang _Gunakan Pencarian AI_ untuk menanyakan kondisi khusus dengan kalimat bebas, misalnya "Saya baru lulus 2026 dan belum punya ijazah S1 Ilmu Komputer, bisa pakai SKL?". Pengguna juga dapat melampirkan PDF atau TXT pengumuman untuk dibaca AI.
+  - **Mode AI (opsional):** centang _Gunakan Pencarian AI_ untuk mengetik dengan kalimat bebas, misalnya "saya lulusan TI mau daftar di BPK". AI hanya mengambil kata kunci dari kalimat itu, lalu hasil ditampilkan dari data situs. Jika kata kunci tidak ketemu, baru AI menjawab berdasarkan data teks situs.
 - Jika AI sibuk atau kuota habis, situs otomatis kembali ke Mode Cepat.
 
 ## Teknologi
@@ -63,7 +63,7 @@ Lalu buka `http://localhost:8000`.
 
 ## Mengaktifkan Mode AI (opsional)
 
-Tanpa AI, Mode Cepat tetap berjalan normal. Saat Mode AI dicentang, AI membaca kalimat pengguna, mengambil kata kunci, dan menjawab pertanyaan kondisi khusus berdasarkan data situs atau dokumen yang dilampirkan. Jawaban AI bisa keliru, jadi selalu cocokkan dengan pengumuman resmi.
+Tanpa AI, Mode Cepat tetap berjalan normal. Saat Mode AI dicentang, AI membaca kalimat pengguna dan mengambil kata kunci (jurusan, jabatan, instansi, topik). Hasil ditampilkan dari data situs berdasarkan kata kunci itu. Hanya jika tidak ada yang cocok, AI menjawab berdasarkan data teks situs. PDF tidak dikirim ke AI. Jawaban AI bisa keliru, jadi selalu cocokkan dengan pengumuman resmi.
 
 **Jangan menulis API key di repositori publik.** Gunakan Cloudflare Worker:
 
@@ -112,7 +112,7 @@ Setelah mengubah data, perbarui juga `REF` dan pastikan total formasi per instan
 
 - Daftar jurusan per jabatan Kementerian Koperasi belum dimasukkan. Datanya ada di Lampiran I dokumennya.
 - Jadwal dan ketentuan dapat berubah. Selalu cek SSCASN dan situs instansi.
-- Mode AI bergantung pada kuota gratis dan dapat sewaktu-waktu tidak tersedia. Dokumen lampiran dibatasi 8 MB dan hanya diproses pada sesi itu.
+- Mode AI bergantung pada kuota gratis dan dapat sewaktu-waktu tidak tersedia.
 - Pendaftaran dan seluruh tahapan CPNS tidak dipungut biaya. Laporkan calo melalui kontak resmi instansi.
 
 ## Sumber

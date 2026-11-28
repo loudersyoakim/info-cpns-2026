@@ -136,38 +136,24 @@
           <button type="submit" id="btn-search">Cari</button>
         </form>
 
-        <!-- Checklist Mode Pencarian AI + Upload Dokumen -->
+        <!-- Checklist Mode Pencarian AI -->
         <div class="ai-mode-wrap">
           <label class="ai-check" for="use-ai">
             <input type="checkbox" id="use-ai" name="use-ai" />
-            <span>Gunakan Pencarian AI (Asisten Dokumen)</span>
+            <span>Gunakan Pencarian AI</span>
           </label>
           <p class="ai-hint">
-            <strong>Mode Cepat (Nonaktif):</strong> Mencocokkan kata kunci
-            jurusan/jabatan secara instan.<br />
-            <strong>Mode AI (Aktif):</strong> Bisa menjawab pertanyaan kondisi
-            khusus & membaca PDF pengumuman. Contoh:
-            <em
-              >"Saya barusan lulus tahun 2026 dan belum punya ijazah S1 Ilmu
-              Komputer, bisa pakai SKL nggak?"</em
-            >
+            <strong>Mode Cepat (nonaktif):</strong> cocok untuk kata kunci
+            singkat seperti "hukum", "akuntansi", atau "SMA". Hasil langsung
+            muncul tanpa AI.<br />
+            <strong>Mode AI (aktif):</strong> cocok kalau kamu mau menulis
+            dengan kalimat bebas, misalnya
+            <em>"saya lulusan TI, mau daftar di BPK"</em> atau
+            <em>"kapan SKD dan berapa nilai minimalnya"</em>. AI akan mengambil
+            kata kuncinya dulu, lalu hasilnya ditampilkan dari data situs. Kalau
+            tidak ketemu, baru AI menjawab dari data situs. Kadang butuh
+            beberapa detik.
           </p>
-
-          <!-- Kontrol tambahan yang muncul saat Mode AI dicentang -->
-          <div class="ai-extra-controls" id="ai-controls" hidden>
-            <label class="file-label" for="ai-doc">
-              <span>+ Lampirkan PDF/TXT Pengumuman</span>
-              <input
-                type="file"
-                id="ai-doc"
-                accept=".pdf,.txt,.csv,.json"
-                hidden
-              />
-            </label>
-            <span id="ai-doc-name" style="font-size: 0.8rem; opacity: 0.8"
-              >Default: Data 6 instansi bawaan situs</span
-            >
-          </div>
         </div>
 
         <div class="tb">

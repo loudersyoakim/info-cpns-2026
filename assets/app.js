@@ -357,31 +357,9 @@ function localExtract(q) {
   g = fixTypo(g, V.v, V.h);
   return { kata_kunci: g, instansi: ins, topik };
 }
-let docPart = null;
-const b64 = (f) =>
-  new Promise((ok, no) => {
-    const r = new FileReader();
-    r.onload = () => ok(r.result.split(",")[1]);
-    r.onerror = no;
-    r.readAsDataURL(f);
-  });
-
-async function aiExtract(q) {
-  if (!CFG.PROXY_URL && !CFG.GEMINI_KEY) return null;
-  const ctx =
-    INS.map(
-      (x) =>
-        `${x.n} | total ${x.tot} | usia: ${x.usia} | nilai: ${x.ipk} | khusus: ${x.kh}`,
-    ).join("\n") +
-    "\nJADWAL: " +
-    JADWAL.map((j) => j.join(": ")).join("; ");
-  const p =
-    'Kamu asisten info CPNS 2026. Balas JSON saja: {"kata_kunci":[nama jurusan/jabatan/jenjang, bahasa Indonesia baku, huruf kecil],"instansi":[dari: bssn,ma,kejaksaan,kemenkum,bpk,kop],"topik":[dari: jadwal,syarat,tes,daftar,tipu,khusus],"jawaban":"jawaban singkat, santai, hanya berdasarkan DATA/dokumen lampiran bila pengguna menanyakan kondisi khusus; jika tidak ada di data, katakan tidak tahu dan suruh cek pengumuman resmi; jangan menjanjikan kelulusan; kosongkan jika hanya mencari jabatan"}.\n\nDATA:\n' +
-    ctx +
-    "\n\nPertanyaan pengguna: " +
-    q;
-  const parts = [{ text: p }];
-  if (docPart) parts.push(docPart);
+async function callAI(prompt, json) {
+  if (!CFG.PROXY_URL && !CFG.GEMINI_KEY)
+    return { err: "AI belum dikonfigurasi" };
   try {
     const u =
       CFG.PROXY_URL ||
@@ -390,24 +368,68 @@ async function aiExtract(q) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: { responseMimeType: "application/json" },
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: json
+          ? { responseMimeType: "application/json", temperature: 0 }
+          : { temperature: 0.2 },
       }),
     });
     const j = await r.json();
-    if (j.error) return { err: j.error.message || "AI sibuk" };
-    const o = JSON.parse(
-      j.candidates[0].content.parts.map((x) => x.text || "").join(""),
-    );
+    if (j.error) return { err: "AI sedang sibuk atau kuota habis" };
     return {
-      kata_kunci: (o.kata_kunci || []).map((w) => String(w).toLowerCase()),
-      instansi: (o.instansi || []).filter((i) => insBy(i)),
-      topik: (o.topik || []).filter((t) => TOPIK[t]),
-      jawaban: String(o.jawaban || ""),
+      text: j.candidates[0].content.parts.map((x) => x.text || "").join(""),
     };
   } catch (e) {
     return { err: "AI tidak bisa dihubungi" };
   }
+}
+/* Langkah 1: AI hanya mengambil kata kunci (tidak menjawab). */
+async function aiKeywords(q) {
+  const p =
+    'Tugasmu HANYA mengekstrak kata kunci pencarian formasi CPNS dari kalimat pengguna. JANGAN menjawab pertanyaan. Balas JSON saja: {"kata_kunci":[],"instansi":[],"topik":[]}.\n' +
+    "- kata_kunci: nama jurusan, jabatan, atau jenjang (slta, d3, s1, s2, profesi) dalam bahasa Indonesia baku, huruf kecil, singkat (1-3 kata), maksimal 5. Abaikan kata umum seperti lulusan, bisa, mau, cari, lowongan, ijazah, SKL.\n" +
+    "- instansi: hanya dari bssn, ma, kejaksaan, kemenkum, bpk, kop, jika disebut.\n" +
+    "- topik: hanya dari jadwal, syarat, tes, daftar, tipu, khusus, jika pengguna menanyakan hal itu.\n" +
+    'Contoh: "saya lulusan TI mau daftar di bpk" -> {"kata_kunci":["informatika"],"instansi":["bpk"],"topik":[]}\n' +
+    'Contoh: "kapan SKD dan berapa nilai minimalnya" -> {"kata_kunci":[],"instansi":[],"topik":["jadwal","tes"]}\n' +
+    "Kalimat pengguna: " +
+    q;
+  const r = await callAI(p, true);
+  if (r.err) return r;
+  try {
+    const o = JSON.parse(r.text.replace(/```json|```/g, "").trim());
+    return {
+      kata_kunci: (o.kata_kunci || [])
+        .map((w) => NORM(String(w)))
+        .filter(Boolean)
+        .slice(0, 5),
+      instansi: (o.instansi || []).filter((i) => insBy(i)),
+      topik: (o.topik || []).filter((t) => TOPIK[t]),
+    };
+  } catch (e) {
+    return { err: "Balasan AI tidak terbaca" };
+  }
+}
+/* Langkah 2 (cadangan): hanya dipakai kalau kata kunci tidak ketemu. Dasarnya teks data situs, bukan PDF. */
+async function aiAnswer(q) {
+  const ins = INS.map(
+    (x) =>
+      `${x.n} | total ${x.tot} | usia: ${x.usia} | nilai: ${x.ipk} | khusus: ${x.kh}`,
+  ).join("\n");
+  const jab = DATA.map(
+    (d) =>
+      `${insBy(d.i).s} | ${d.j} | ${d.jj} | ${d.p.slice(0, 120)} | ${d.n}${d.c ? " | " + d.c.slice(0, 80) : ""}`,
+  ).join("\n");
+  const p =
+    "Kamu asisten info CPNS 2026. Jawab dalam bahasa Indonesia yang santai dan singkat (maksimal 5 kalimat), HANYA berdasarkan DATA di bawah. Sebut nama instansinya. Jika jawabannya tidak ada di data, katakan belum menemukannya di data situs dan sarankan cek pengumuman resmi instansi atau SSCASN. Jangan mengarang dan jangan menjanjikan kelulusan.\n\nDATA INSTANSI:\n" +
+    ins +
+    "\n\nJADWAL: " +
+    JADWAL.map((j) => j.join(": ")).join("; ") +
+    "\n\nDAFTAR JABATAN (instansi | jabatan | jenjang | jurusan | jumlah | catatan):\n" +
+    jab +
+    "\n\nPERTANYAAN: " +
+    q;
+  return callAI(p, false);
 }
 function hasil(ex) {
   let rows = DATA.filter(
@@ -443,32 +465,80 @@ function insHtml(x) {
 function home() {
   $("#out").innerHTML = "<h2>Pilih instansi</h2>" + INS.map(insHtml).join("");
 }
+let seq = 0;
+function busy(on) {
+  const bt = $("#btn-search");
+  if (bt) bt.disabled = on;
+  $("#out").setAttribute("aria-busy", on ? "true" : "false");
+}
+function loading(msg) {
+  busy(true);
+  $("#ai").innerHTML =
+    `<div class="ld" role="status"><i></i><span>${msg}</span></div>`;
+  $("#out").innerHTML =
+    '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+}
+function setLd(msg) {
+  const s = $("#ai .ld span");
+  if (s) s.textContent = msg;
+}
 async function cari(q) {
   q = q.trim();
+  const my = ++seq; // permintaan terbaru; hasil permintaan lama dibuang supaya tidak menimpa
+  busy(false);
   if (!q && !fIns && !fJen) {
     home();
     $("#ai").textContent = "";
     return;
   }
   const loc = localExtract(q);
-  let ex = loc;
-  $("#ai").innerHTML = "";
-  const useAI = $("#use-ai").checked;
-  const a = q && useAI ? await aiExtract(q) : null;
-  if (a && a.err) {
-    $("#ai").innerHTML =
-      `<div class="ai-box">${esc(a.err)}. Dialihkan ke pencarian cepat.</div>`;
-  } else if (a) {
-    if (a.kata_kunci.length || a.topik.length || a.instansi.length)
-      ex = {
+  let ex = loc,
+    info = "",
+    box = "";
+  const useAI = !!q && $("#use-ai").checked;
+  let aiOk = false;
+  if (useAI) {
+    loading("AI sedang membaca pertanyaanmu…");
+    const a = await aiKeywords(q);
+    if (my !== seq) return;
+    if (a.err) info = esc(a.err) + ". Memakai pencarian cepat.";
+    else {
+      aiOk = true;
+      const ai = {
         kata_kunci: a.kata_kunci.map(groupOfTerm),
-        instansi: a.instansi,
-        topik: a.topik,
+        instansi: [...new Set([...a.instansi, ...loc.instansi])],
+        topik: [...new Set([...a.topik, ...loc.topik])],
       };
-    if (a.jawaban)
-      $("#ai").innerHTML =
-        `<div class="ai-box"><div class="ai-box-header">Jawaban AI</div><p>${esc(a.jawaban).replace(/\n/g, "<br>")}</p><p class="mu">AI bisa keliru. Cocokkan dengan pengumuman resmi.</p></div>`;
+      if (ai.kata_kunci.length || ai.instansi.length || ai.topik.length) {
+        ex = ai;
+        // jika kata kunci AI tidak membuahkan hasil tapi pencarian cepat ada hasil, pakai yang cepat
+        if (!ai.topik.length && !hasil(ai).length && hasil(loc).length)
+          ex = loc;
+        else
+          info =
+            "AI membaca kata kunci: " +
+            esc([...a.kata_kunci, ...a.topik].join(", "));
+      }
+    }
   }
+  let rows = hasil(ex);
+  const paham =
+    ex.kata_kunci.length ||
+    ex.instansi.length ||
+    ex.topik.length ||
+    fIns ||
+    fJen;
+  if (useAI && aiOk && !paham) rows = [];
+  const nihil = useAI && aiOk && !rows.length && !ex.topik.length;
+  if (nihil) {
+    setLd("Kata kunci tidak ketemu, AI mencari jawaban di data situs…");
+    const r = await aiAnswer(q);
+    if (my !== seq) return;
+    if (r.err) info = esc(r.err) + ".";
+    else
+      box = `<div class="ai-box"><div class="ai-box-header">Jawaban AI</div><p>${esc(r.text).replace(/\n/g, "<br>")}</p><p class="mu">Dijawab dari data situs, bukan dari kata kunci. AI bisa keliru, cocokkan dengan pengumuman resmi.</p></div>`;
+  }
+  $("#ai").innerHTML = (info ? `<div>${info}</div>` : "") + box;
   let h = ex.topik
     .map((t) => {
       const s = TOPIK[t].f();
@@ -480,18 +550,18 @@ async function cari(q) {
       "Info selengkapnya",
       `<p class="mu">Selalu cocokkan dengan pengumuman resmi.</p><div class="links"><a class="btn" href="${SSCASN_URL}" target="_blank" rel="noopener">Buka BKN (SSCASN)</a><a class="btn o" href="#sumber">Sumber resmi</a></div>`,
     );
-  const rows = hasil(ex);
   if (rows.length) {
     const tot = rows.reduce((s, d) => s + d.n, 0);
     h +=
       `<h2>${rows.length} jabatan ditemukan · ${tot.toLocaleString("id-ID")} formasi</h2>` +
       rows.map(rowHtml).join("");
-  } else if (!ex.topik.length)
+  } else if (!ex.topik.length && !box)
     h += card(
       "Belum ketemu",
       "<p>Coba kata lain, mis. <b>hukum</b>, <b>akuntansi</b>, <b>informatika</b>, <b>keperawatan</b>, <b>SMA</b>.</p>",
     );
   $("#out").innerHTML = h;
+  busy(false);
 }
 function chips(el, items, get, set) {
   el.innerHTML = items
@@ -620,26 +690,7 @@ draw = function () {
 };
 
 $("#use-ai").onchange = (e) => {
-  $("#ai-controls").hidden = !e.target.checked;
   if (!e.target.checked) $("#ai").innerHTML = "";
-};
-$("#ai-doc").onchange = async (e) => {
-  const f = e.target.files[0],
-    nm = $("#ai-doc-name");
-  if (!f) {
-    docPart = null;
-    nm.textContent = "Default: Data 6 instansi bawaan situs";
-    return;
-  }
-  if (f.size > 8 * 1024 * 1024) {
-    alert("Maksimal 8 MB");
-    e.target.value = "";
-    return;
-  }
-  docPart = /\.pdf$/i.test(f.name)
-    ? { inlineData: { mimeType: "application/pdf", data: await b64(f) } }
-    : { text: "DOKUMEN LAMPIRAN:\n" + (await f.text()) };
-  nm.textContent = "Dokumen: " + f.name;
 };
 
 draw();
