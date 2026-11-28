@@ -1,90 +1,110 @@
 # Info CPNS 2026
 
-Situs pencarian informasi CPNS 2026 untuk masyarakat. Tampilan mengutamakan HP, bahasa sederhana, dan setiap instansi selalu punya tiga tombol: **Daftar di BKN**, **Situs resmi**, dan **Dokumen** pengumuman.
+Situs ringkasan tidak resmi untuk membantu calon pelamar membaca pengumuman seleksi CPNS 2026 dari enam instansi. Semua informasi bersumber dari dokumen resmi dan disertai rujukan bagian serta nomor halaman PDF.
 
-Instansi: BSSN, Mahkamah Agung, Kejaksaan RI, Kementerian Hukum, BPK, Kementerian Koperasi.
+**Instansi:** BSSN, Mahkamah Agung, Kejaksaan RI, Kementerian Hukum, BPK, Kementerian Koperasi.
 
-## Isi folder
+> Situs ini bukan sumber resmi. Keputusan akhir selalu mengikuti pengumuman instansi dan BKN (SSCASN).
+
+## Fitur
+
+- Pencarian formasi berdasarkan jurusan, jabatan, instansi, dan jenjang pendidikan.
+- Pencocokan cerdas: sinonim, penulisan jenjang yang beragam (S-1, strata 1, diploma 3), dan toleransi salah ketik, tanpa AI.
+- Pertanyaan cepat untuk jadwal, syarat, tes SKD/SKB, cara daftar, penipuan, dan formasi khusus.
+- Lampiran sumber di setiap informasi (dokumen, bab, halaman PDF) dengan tautan langsung.
+- Tombol Daftar di BKN, situs resmi instansi, dan dokumen pengumuman.
+- Tampilan responsif (HP, tablet, desktop) dengan mode terang dan gelap otomatis.
+- AI opsional (Gemini) untuk memahami kalimat bebas. Jawaban tetap diambil dari data, bukan dikarang AI.
+
+## Teknologi
+
+HTML, CSS, dan JavaScript murni. Tanpa framework dan tanpa proses build, sehingga dapat langsung di-host di GitHub Pages. Opsional: Cloudflare Worker sebagai proxy aman untuk Gemini.
+
+## Struktur proyek
 
 ```
 cpns-2026/
-├── index.html          Halaman utama
-├── about.html          Halaman profil pembuat
+├── index.html            Halaman utama
+├── about.html            Profil pembuat
 ├── assets/
-│   ├── style.css       Tampilan
-│   ├── config.js       Pengaturan AI (opsional)
-│   ├── profile.js      Profil pembuat (edit sesukamu)
-│   ├── data.js         Data instansi dan formasi (edit di sini)
-│   ├── app.js          Logika pencarian
+│   ├── style.css         Tampilan
+│   ├── app.js            Logika pencarian dan tampilan
+│   ├── match.js          Sinonim dan pencocokan kata kunci
+│   ├── data.js           Data instansi, formasi, dan rujukan sumber
+│   ├── profile.js        Profil pembuat
+│   ├── config.js         Pengaturan AI (opsional)
+│   ├── icons/            Ikon tombol medsos (PNG/SVG)
 │   └── favicon.svg
-├── dokumen/            PDF pengumuman resmi (6 file)
+├── dokumen/              PDF pengumuman resmi (6 file)
 ├── worker/
-│   └── gemini-proxy.js Proxy aman untuk Gemini (opsional)
+│   └── gemini-proxy.js   Proxy Cloudflare untuk Gemini (opsional)
 └── .nojekyll
 ```
 
-## Cara upload ke GitHub (tanpa perintah, lewat browser)
+## Menjalankan secara lokal
 
-1. Buka github.com, login, klik **New repository**. Beri nama, misalnya `info-cpns-2026`, pilih **Public**, lalu **Create repository**.
-2. Di halaman repo, klik **uploading an existing file**.
-3. Ekstrak file ZIP ini di komputer. Buka foldernya, pilih **semua isi** (`index.html`, `assets`, `dokumen`, `worker`, `README.md`) lalu seret ke halaman GitHub. Pastikan `index.html` ada di paling atas repo, bukan di dalam folder lain.
-4. Klik **Commit changes**.
-5. Buka **Settings > Pages**. Di bagian **Build and deployment**, pilih **Deploy from a branch**, branch **main**, folder **/ (root)**, lalu **Save**.
-6. Tunggu 1 sampai 2 menit. Alamat situs muncul di halaman yang sama: `https://USERNAME.github.io/info-cpns-2026/`.
-
-Jika file `.nojekyll` tidak ikut terunggah (file tersembunyi), tidak apa-apa. Situs tetap jalan.
-
-## Cara upload lewat Git (opsional)
+Tidak perlu instalasi. Buka `index.html` di browser, atau jalankan server sederhana:
 
 ```bash
-cd cpns-2026
-git init
-git add .
-git commit -m "Situs info CPNS 2026"
-git branch -M main
-git remote add origin https://github.com/USERNAME/info-cpns-2026.git
-git push -u origin main
+python3 -m http.server 8000
 ```
 
-Lalu aktifkan Pages seperti langkah 5 di atas.
+Lalu buka `http://localhost:8000`.
 
-## Mengaktifkan AI Gemini (opsional)
+## Deploy ke GitHub Pages
 
-AI hanya dipakai untuk **membaca kata kunci** dari kalimat pengguna. Jawaban tetap diambil dari `assets/data.js`, bukan karangan AI. Tanpa AI, pencarian tetap berjalan.
+1. Buat repositori publik, misalnya `info-cpns-2026`.
+2. Unggah **seluruh isi** folder proyek. Pastikan `index.html` berada di root repositori.
+3. Buka **Settings > Pages**, pilih **Deploy from a branch**, branch `main`, folder `/ (root)`, lalu **Save**.
+4. Situs aktif dalam 1 sampai 2 menit di `https://USERNAME.github.io/info-cpns-2026/`.
 
-**Jangan tulis API key di repo publik.** Siapa pun bisa mengambilnya. Cara aman:
+## Mengaktifkan AI (opsional)
 
-1. Buat akun di cloudflare.com, buka **Workers & Pages > Create > Worker**.
-2. Tempel isi `worker/gemini-proxy.js`, lalu **Deploy**.
-3. Di **Settings > Variables**, tambahkan `GEMINI_KEY` (tipe Secret, isi API key Gemini) dan `ALLOWED_ORIGIN` (isi `https://USERNAME.github.io`).
-4. Salin alamat Worker, lalu isi di `assets/config.js`:
+AI hanya membaca kata kunci dari kalimat pengguna. Tanpa AI, pencarian tetap berjalan normal.
+
+**Jangan menulis API key di repositori publik.** Gunakan Cloudflare Worker:
+
+1. Buat API key di [Google AI Studio](https://aistudio.google.com).
+2. Di Cloudflare buka **Workers & Pages > Create > Worker**, lalu tempel isi `worker/gemini-proxy.js` dan **Deploy**.
+3. Di **Settings > Variables and Secrets** tambahkan:
+   - `GEMINI_KEY` (Secret): API key Gemini.
+   - `ALLOWED_ORIGIN` (Text): `https://USERNAME.github.io` tanpa garis miring di akhir.
+4. Isi alamat Worker di `assets/config.js`:
 
 ```js
-const CFG={PROXY_URL:"https://nama-worker.akunmu.workers.dev",GEMINI_KEY:"",MODEL:"gemini-2.5-flash"};
+const CFG = {
+  PROXY_URL: "https://nama-worker.akun.workers.dev",
+  GEMINI_KEY: "",
+  MODEL: "gemini-2.5-flash",
+};
 ```
+
+Kuota gratis Gemini terbatas. Pantau pemakaian di AI Studio.
 
 ## Memperbarui data
 
-Buka `assets/data.js`. Bagian `INS` berisi data instansi dan tautan. Bagian `F` berisi satu baris per jabatan dengan format:
+| Yang diubah                      | Lokasi                                                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Data instansi dan tautan         | `INS` di `assets/data.js`                                                                                |
+| Formasi per jabatan              | `F` di `assets/data.js`, format `instansi\|jabatan\|jenjang\|jurusan\|jumlah\|catatan`                   |
+| Rujukan sumber (bab dan halaman) | `REF` di `assets/data.js`, format `[bagian, halaman]`                                                    |
+| Jadwal                           | `JADWAL` di bagian atas `assets/app.js`                                                                  |
+| Sinonim pencarian                | `SYNRAW` di `assets/match.js`, format `kata1,kata2\|istilah di data`                                     |
+| Profil dan medsos                | `assets/profile.js` (kosongkan nilai untuk menyembunyikan tombol)                                        |
+| Ikon medsos                      | `assets/icons/` dengan nama `instagram`, `linkedin`, `github`, `email`, `scholar`, `website`, `whatsapp` |
 
-```
-instansi|jabatan|jenjang|jurusan|jumlah|catatan
-```
+Setelah mengubah data, perbarui juga `REF` dan pastikan total formasi per instansi (`tot`) sesuai dengan penjumlahan baris jabatannya.
 
-Jika jadwal berubah, edit `JADWAL` di bagian atas `assets/app.js`.
+## Cakupan dan keterbatasan
 
-## Profil pembuat
+- Daftar jurusan per jabatan Kementerian Koperasi belum dimasukkan. Datanya ada di Lampiran I dokumennya.
+- Jadwal dan ketentuan dapat berubah. Selalu cek SSCASN dan situs instansi.
+- Pendaftaran dan seluruh tahapan CPNS tidak dipungut biaya. Laporkan calo melalui kontak resmi instansi.
 
-Halaman `about.html` menampilkan profil pembuat. Semua datanya ada di `assets/profile.js` (nama, peran, bio, foto, Instagram, LinkedIn, GitHub, email, Google Scholar, situs web, WhatsApp). Kosongkan sebuah nilai untuk menyembunyikan tombolnya. Nama di footer halaman utama ikut berubah otomatis.
+## Sumber
 
-Ikon tombol medsos: taruh file PNG/SVG di `assets/icons/` (instagram, linkedin, github, email, scholar, website, whatsapp). Lihat `assets/icons/README.txt`.
+Seluruh data berasal dari pengumuman resmi seleksi CPNS 2026 yang terbit pada 26 sampai 27 November 2026. Salinan dokumen tersedia di folder `dokumen/`.
 
-## Lampiran sumber
+## Pembuat
 
-Setiap informasi punya baris **Sumber** di bawahnya (dokumen, bab atau poin, dan halaman PDF). Datanya ada di `REF` pada `assets/data.js`, dengan format `[bagian, halaman]`. Jika kamu mengubah data, perbarui juga `REF`.
-
-## Catatan
-
-- Ini ringkasan tidak resmi. Selalu cocokkan dengan pengumuman asli.
-- Kementerian Koperasi: daftar jurusan per jabatan ada di Lampiran I dokumen, belum dimasukkan ke data.
-- Pendaftaran CPNS gratis. Laporkan calo lewat kontak resmi instansi.
+Louders Yoakim Telaumbanua
