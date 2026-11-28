@@ -458,7 +458,7 @@ function aiCatat() {
     );
   } catch (e) {}
 }
-async function callAI(prompt, json) {
+async function callAI(prompt, json, systemText = "") {
   if (!CFG.PROXY_URL && !CFG.GEMINI_KEY)
     return { err: "AI belum dikonfigurasi" };
   if (aiTerpakai() >= AI_MAX)
@@ -469,18 +469,34 @@ async function callAI(prompt, json) {
     const u =
       CFG.PROXY_URL ||
       `https://generativelanguage.googleapis.com/v1beta/models/${CFG.MODEL}:generateContent?key=${CFG.GEMINI_KEY}`;
+
     const generationConfig = json
-      ? { responseMimeType: "application/json" }
-      : {};
+      ? {
+          responseMimeType: "application/json",
+          maxOutputTokens: 350, // Cukup untuk JSON + 2 kalimat ringkasan, mencegah AI bertele-tele
+          temperature: 0.1, // Rendah agar patuh pada fakta database (anti-halusinasi)
+        }
+      : {
+          maxOutputTokens: 250,
+          temperature: 0.2,
+        };
+
     if (!CFG.PROXY_URL)
       generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
+
+    const payload = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig,
+    };
+
+    if (systemText) {
+      payload.systemInstruction = { parts: [{ text: systemText }] };
+    }
+
     const r = await fetch(u, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig,
-      }),
+      body: JSON.stringify(payload),
       signal: stop.signal,
     });
     const j = await r.json();
