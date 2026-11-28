@@ -158,6 +158,34 @@ const TOPIK = {
         "warn",
       ),
   },
+  skl: {
+    k: [
+      "skl",
+      "surat keterangan lulus",
+      "surat keterangan kelulusan",
+      "ijazah sementara",
+      "ijazah",
+      "belum punya ijazah",
+      "belum ada ijazah",
+      "ijazah belum",
+      "belum wisuda",
+      "belum diwisuda",
+      "baru lulus",
+      "sudah sidang",
+      "sudah yudisium",
+      "yudisium",
+    ],
+    f: () =>
+      card(
+        "SKL / ijazah sementara",
+        "<ul>" +
+          INS.map(
+            (x) =>
+              `<li><b>${x.s}</b> <span class="tag">${SKL_INFO[x.id].s}</span><br>${SKL_INFO[x.id].t}</li>`,
+          ).join("") +
+          "</ul><p class='mu'>Tiga instansi menolak SKL secara tegas. Tiga lainnya tidak menyebutnya tetapi meminta ijazah atau transkrip, jadi tanyakan dulu ke helpdesk instansi sebelum mendaftar.</p>",
+      ),
+  },
   khusus: {
     k: [
       "disabilitas",
@@ -178,6 +206,32 @@ const TOPIK = {
         "Formasi khusus",
         "<p>Tergantung instansi: <b>Disabilitas</b>, <b>Papua</b>, <b>Lulusan Terbaik</b> (cum laude, akreditasi A/Unggul). Disabilitas: surat dokter RS pemerintah + video. Papua: surat kepala desa/suku.</p>",
       ),
+  },
+};
+const SKL_INFO = {
+  bssn: {
+    s: "Tidak berlaku",
+    t: "Wajib sudah punya ijazah saat mendaftar. Surat Keterangan Lulus atau ijazah sementara tidak berlaku.",
+  },
+  ma: {
+    s: "Tidak diterima",
+    t: "Surat Keterangan Kelulusan atau ijazah sementara tidak dapat diterima. Yang diunggah ijazah asli.",
+  },
+  kop: {
+    s: "Tidak diterima",
+    t: "Harus ijazah, bukan surat keterangan lulus, dari perguruan tinggi terakreditasi.",
+  },
+  kejaksaan: {
+    s: "Tidak disebut",
+    t: "SKL tidak disebut. Yang dipersyaratkan ijazah asli dari perguruan tinggi dan program studi terakreditasi.",
+  },
+  kemenkum: {
+    s: "Tidak disebut",
+    t: "SKL tidak disebut. Dokumen yang diunggah transkrip nilai dan bukti akreditasi.",
+  },
+  bpk: {
+    s: "Tidak disebut",
+    t: "SKL tidak disebut. Pelamar wajib memiliki ijazah, dan yang lulus tahap akhir menyerahkan ijazah asli.",
   },
 };
 const SIN = {
@@ -309,6 +363,7 @@ const TK = {
   daftar: ["daftar"],
   tipu: ["biaya"],
   khusus: ["khusus"],
+  skl: ["skl"],
 };
 
 let _hays = null,
@@ -342,7 +397,10 @@ function vocab() {
   return { h: _hays, v: _vocab };
 }
 function localExtract(q) {
-  const low = NORM(q);
+  // frasa SKL ("surat keterangan lulus", "baru lulus") jangan ikut memicu topik tes lewat kata "lulus"
+  const low = NORM(q)
+    .replace(/surat keterangan (lulus|kelulusan)/g, "skl")
+    .replace(/baru lulus/g, "baru");
   const topik = Object.keys(TOPIK).filter((k) =>
     TOPIK[k].k.some((w) => new RegExp("(^|[^a-z0-9])" + w).test(low)),
   );
@@ -357,9 +415,30 @@ function localExtract(q) {
   g = fixTypo(g, V.v, V.h);
   return { kata_kunci: g, instansi: ins, topik };
 }
+const AI_MAX = 15; // batas panggilan AI per perangkat per hari
+const aiCache = new Map(); // pertanyaan yang sama tidak dikirim ulang
+const hariIni = () => new Date().toISOString().slice(0, 10);
+function aiTerpakai() {
+  try {
+    const o = JSON.parse(localStorage.getItem("aiq") || "{}");
+    return o.d === hariIni() ? o.n : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+function aiCatat() {
+  try {
+    localStorage.setItem(
+      "aiq",
+      JSON.stringify({ d: hariIni(), n: aiTerpakai() + 1 }),
+    );
+  } catch (e) {}
+}
 async function callAI(prompt, json) {
   if (!CFG.PROXY_URL && !CFG.GEMINI_KEY)
     return { err: "AI belum dikonfigurasi" };
+  if (aiTerpakai() >= AI_MAX)
+    return { err: "Batas pencarian AI hari ini sudah tercapai" };
   try {
     const u =
       CFG.PROXY_URL ||
@@ -376,6 +455,7 @@ async function callAI(prompt, json) {
     });
     const j = await r.json();
     if (j.error) return { err: "AI sedang sibuk atau kuota habis" };
+    aiCatat();
     return {
       text: j.candidates[0].content.parts.map((x) => x.text || "").join(""),
     };
@@ -385,12 +465,16 @@ async function callAI(prompt, json) {
 }
 /* Langkah 1: AI hanya mengambil kata kunci (tidak menjawab). */
 async function aiKeywords(q) {
+  q = q.slice(0, 200);
+  const ck = "k|" + NORM(q);
+  if (aiCache.has(ck)) return aiCache.get(ck);
   const p =
     'Tugasmu HANYA mengekstrak kata kunci pencarian formasi CPNS dari kalimat pengguna. JANGAN menjawab pertanyaan. Balas JSON saja: {"kata_kunci":[],"instansi":[],"topik":[]}.\n' +
     "- kata_kunci: nama jurusan, jabatan, atau jenjang (slta, d3, s1, s2, profesi) dalam bahasa Indonesia baku, huruf kecil, singkat (1-3 kata), maksimal 5. Abaikan kata umum seperti lulusan, bisa, mau, cari, lowongan, ijazah, SKL.\n" +
     "- instansi: hanya dari bssn, ma, kejaksaan, kemenkum, bpk, kop, jika disebut.\n" +
-    "- topik: hanya dari jadwal, syarat, tes, daftar, tipu, khusus, jika pengguna menanyakan hal itu.\n" +
+    "- topik: hanya dari jadwal, syarat, tes, daftar, tipu, khusus, skl, jika pengguna menanyakan hal itu (skl = surat keterangan lulus / ijazah sementara / belum punya ijazah).\n" +
     'Contoh: "saya lulusan TI mau daftar di bpk" -> {"kata_kunci":["informatika"],"instansi":["bpk"],"topik":[]}\n' +
+    'Contoh: "baru lulus, ijazah S1 ilmu komputer belum keluar, bisa pakai SKL?" -> {"kata_kunci":["s1","ilmu komputer"],"instansi":[],"topik":["skl"]}\n' +
     'Contoh: "kapan SKD dan berapa nilai minimalnya" -> {"kata_kunci":[],"instansi":[],"topik":["jadwal","tes"]}\n' +
     "Kalimat pengguna: " +
     q;
@@ -398,7 +482,7 @@ async function aiKeywords(q) {
   if (r.err) return r;
   try {
     const o = JSON.parse(r.text.replace(/```json|```/g, "").trim());
-    return {
+    const out = {
       kata_kunci: (o.kata_kunci || [])
         .map((w) => NORM(String(w)))
         .filter(Boolean)
@@ -406,30 +490,42 @@ async function aiKeywords(q) {
       instansi: (o.instansi || []).filter((i) => insBy(i)),
       topik: (o.topik || []).filter((t) => TOPIK[t]),
     };
+    aiCache.set(ck, out);
+    return out;
   } catch (e) {
     return { err: "Balasan AI tidak terbaca" };
   }
 }
 /* Langkah 2 (cadangan): hanya dipakai kalau kata kunci tidak ketemu. Dasarnya teks data situs, bukan PDF. */
 async function aiAnswer(q) {
+  q = q.slice(0, 200);
+  const ck = "a|" + NORM(q);
+  if (aiCache.has(ck)) return aiCache.get(ck);
+  const sebut = localExtract(q).instansi; // kalau instansi disebut, kirim jabatan instansi itu saja
   const ins = INS.map(
     (x) =>
       `${x.n} | total ${x.tot} | usia: ${x.usia} | nilai: ${x.ipk} | khusus: ${x.kh}`,
   ).join("\n");
-  const jab = DATA.map(
-    (d) =>
-      `${insBy(d.i).s} | ${d.j} | ${d.jj} | ${d.p.slice(0, 120)} | ${d.n}${d.c ? " | " + d.c.slice(0, 80) : ""}`,
-  ).join("\n");
+  const jab = DATA.filter((d) => !sebut.length || sebut.includes(d.i))
+    .map(
+      (d) =>
+        `${insBy(d.i).s} | ${d.j} | ${d.jj} | ${d.p.slice(0, 70)} | ${d.n}`,
+    )
+    .join("\n");
   const p =
     "Kamu asisten info CPNS 2026. Jawab dalam bahasa Indonesia yang santai dan singkat (maksimal 5 kalimat), HANYA berdasarkan DATA di bawah. Sebut nama instansinya. Jika jawabannya tidak ada di data, katakan belum menemukannya di data situs dan sarankan cek pengumuman resmi instansi atau SSCASN. Jangan mengarang dan jangan menjanjikan kelulusan.\n\nDATA INSTANSI:\n" +
     ins +
+    "\n\nSKL / IJAZAH SEMENTARA:\n" +
+    INS.map((x) => `${x.s}: ${SKL_INFO[x.id].t}`).join("\n") +
     "\n\nJADWAL: " +
     JADWAL.map((j) => j.join(": ")).join("; ") +
     "\n\nDAFTAR JABATAN (instansi | jabatan | jenjang | jurusan | jumlah | catatan):\n" +
     jab +
     "\n\nPERTANYAAN: " +
     q;
-  return callAI(p, false);
+  const r = await callAI(p, false);
+  if (!r.err) aiCache.set(ck, r);
+  return r;
 }
 function hasil(ex) {
   let rows = DATA.filter(
@@ -495,7 +591,12 @@ async function cari(q) {
   let ex = loc,
     info = "",
     box = "";
-  const useAI = !!q && $("#use-ai").checked;
+  // Hemat kuota: kalau kata kunci pendek (maks. 2 kata) dan pencarian cepat sudah menemukan hasil, AI tidak dipanggil.
+  const lokalJelas =
+    q.split(/\s+/).length <= 2 &&
+    (loc.kata_kunci.length || loc.instansi.length || loc.topik.length) &&
+    (loc.topik.length || hasil(loc).length > 0);
+  const useAI = !!q && $("#use-ai").checked && !lokalJelas;
   let aiOk = false;
   if (useAI) {
     loading("AI sedang membaca pertanyaanmu…");
@@ -605,6 +706,7 @@ $("#quick").innerHTML = [
   ["cara daftar", "Cara daftar"],
   ["awas penipuan", "Penipuan"],
   ["disabilitas", "Khusus"],
+  ["skl ijazah", "SKL / Ijazah"],
 ]
   .map(
     (c) =>

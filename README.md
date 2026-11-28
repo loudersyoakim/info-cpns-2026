@@ -10,7 +10,7 @@ Situs ringkasan tidak resmi untuk membantu calon pelamar membaca pengumuman sele
 
 - Pencarian formasi berdasarkan jurusan, jabatan, instansi, dan jenjang pendidikan.
 - Pencocokan cerdas: sinonim, penulisan jenjang yang beragam (S-1, strata 1, diploma 3), dan toleransi salah ketik, tanpa AI.
-- Pertanyaan cepat untuk jadwal, syarat, tes SKD/SKB, cara daftar, penipuan, dan formasi khusus.
+- Pertanyaan cepat untuk jadwal, syarat, tes SKD/SKB, cara daftar, penipuan, formasi khusus, dan SKL/ijazah sementara (kata kunci: skl, ijazah, belum punya ijazah), lengkap dengan rujukan halaman tiap dokumen.
 - Lampiran sumber di setiap informasi (dokumen, bab, halaman PDF) dengan tautan langsung.
 - Tombol Daftar di BKN, situs resmi instansi, dan dokumen pengumuman.
 - Tampilan responsif (HP, tablet, desktop) dengan mode terang dan gelap otomatis.
