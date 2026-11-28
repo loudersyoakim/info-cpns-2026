@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Tentang Pembuat | Info CPNS 2026</title>
+    <meta name="theme-color" content="#15110c" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/style.css" />
+  </head>
+  <body>
+    <header class="hero slim">
+      <div class="wrap">
+        <a class="back" href="index.html">&larr; Kembali ke pencarian</a>
+      </div>
+    </header>
+    <main class="aboutmain">
+      <section class="panel profile">
+        <div id="av" class="avatar" aria-hidden="true"></div>
+        <h1 id="nm"></h1>
+        <p id="pr" class="role"></p>
+        <p id="lk" class="mu"></p>
+        <p id="bio"></p>
+        <div id="sc" class="soc"></div>
+      </section>
+      <section class="card" style="margin-top: 10px" id="tt-box">
+        <h3>Tentang situs ini</h3>
+        <p id="tt"></p>
+        <p class="mu">
+          Ringkasan tidak resmi. Cocokkan dengan pengumuman asli.
+        </p>
+        <div class="links">
+          <a class="btn" href="index.html">Mulai cari informasi</a
+          ><a
+            class="btn o"
+            href="https://sscasn.bkn.go.id/"
+            target="_blank"
+            rel="noopener"
+            >Buka BKN (SSCASN)</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer style="display: flex; justify-content: center">
+      <p>Dibuat oleh <b id="ft"></b></p>
+    </footer>
+
+    <script src="assets/profile.js"></script>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        P = PROFIL;
+      const url = (v, base) =>
+        /^https?:\/\//i.test(v) ? v : base + v.replace(/^@/, "");
+      const nama = P.nama + (P.gelar ? ", " + P.gelar : "");
+      document.title = "Tentang " + P.nama + " | Info CPNS 2026";
+      $("#nm").textContent = nama;
+      $("#ft").textContent = P.nama;
+      [
+        ["pr", P.peran],
+        ["lk", P.lokasi],
+        ["bio", P.bio],
+        ["tt", P.tentang],
+      ].forEach(([i, v]) => {
+        const e = $("#" + i);
+        if (v) e.textContent = v;
+        else e.remove();
+      });
+      if (!P.tentang) $("#tt-box h3").nextElementSibling?.remove();
+      const av = $("#av");
+      if (P.foto) {
+        const im = new Image();
+        im.alt = P.nama;
+        im.src = P.foto;
+        im.onerror = () => {
+          av.textContent = ini();
+        };
+        av.appendChild(im);
+      } else av.textContent = ini();
+      function ini() {
+        return P.nama
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase();
+      }
+      const S = [
+        [
+          "Instagram",
+          P.instagram && url(P.instagram, "https://instagram.com/"),
+        ],
+        ["LinkedIn", P.linkedin && url(P.linkedin, "https://linkedin.com/in/")],
+        ["GitHub", P.github && url(P.github, "https://github.com/")],
+        ["Email", P.email && "mailto:" + P.email],
+        ["Google Scholar", P.scholar],
+        ["Situs web", P.website],
+        [
+          "WhatsApp",
+          P.whatsapp && "https://wa.me/" + P.whatsapp.replace(/\D/g, ""),
+        ],
+      ].filter((x) => x[1]);
+      const KEY = {
+        Instagram: "instagram",
+        LinkedIn: "linkedin",
+        GitHub: "github",
+        Email: "email",
+        "Google Scholar": "scholar",
+        "Situs web": "website",
+        WhatsApp: "whatsapp",
+      };
+      window.ic = (i) => {
+        if (i.dataset.t) {
+          i.remove();
+          return;
+        }
+        i.dataset.t = 1;
+        i.src = i.src.replace(/\.png$/, ".svg");
+      };
+      $("#sc").innerHTML = S.length
+        ? S.map(
+            (x) =>
+              `<a class="btn o" href="${x[1]}" ${x[0] === "Email" ? "" : 'target="_blank" rel="noopener"'}><img src="assets/icons/${KEY[x[0]]}.png" alt="" onerror="ic(this)">${x[0]}</a>`,
+          ).join("")
+        : '<p class="mu">Tautan kontak belum diisi. Edit <b>assets/profile.js</b>.</p>';
+    </script>
+  </body>
+</html>
